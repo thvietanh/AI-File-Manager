@@ -5,7 +5,9 @@ from PySide6.QtWidgets import (
     QComboBox, QHeaderView, QMessageBox, QSizePolicy,
     QDateEdit, QGroupBox, QFormLayout, QTextEdit, QProgressBar
 )
-from PySide6.QtCore import QDate
+from PySide6.QtCore import QDate, Qt
+from PySide6.QtGui import QPixmap
+from pathlib import Path
 
 # Services
 from function.file_services import open_file
@@ -19,6 +21,9 @@ from function.search_services import (
     has_official_filter,
     warm_up_model
 )
+
+# Resources
+from ui.src import resources_rc
 
 
 class AIFileManager(QMainWindow):
@@ -92,19 +97,37 @@ class AIFileManager(QMainWindow):
 
         # Header
         header = QHBoxLayout()
+        header.setSpacing(10)
 
-        title = QLabel("AI File Manager")
-        title.setStyleSheet(
-            "font-size: 26px; font-weight: bold;"
+        # Logo and title
+        logo_label = QLabel()
+        logo_label.setObjectName("logoLabel")
+        logo_label.setFixedSize(40, 40)
+        logo_label.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        logo_path = Path(__file__).parent / "assets" / "app-logo.png"
+        logo_pixmap = QPixmap(str(logo_path))
+        if logo_pixmap.isNull():
+            raise FileNotFoundError(f"Unable to load app logo: {logo_path}")
+        logo_label.setPixmap(
+            logo_pixmap.scaled(
+                40,
+                40,
+                Qt.AspectRatioMode.KeepAspectRatio,
+                Qt.TransformationMode.SmoothTransformation
+            )
         )
 
+        title = QLabel("AI File Manager")
+        title.setObjectName("titleLabel")
+
         self.folder_label = QLabel("Chưa chọn thư mục")
-        self.folder_label.setStyleSheet("color: gray;")
+        self.folder_label.setObjectName("folderLabel")
         self.folder_label.setSizePolicy(
             QSizePolicy.Policy.Expanding,
             QSizePolicy.Policy.Preferred
         )
 
+        header.addWidget(logo_label)
         header.addWidget(title)
         header.addStretch()
         header.addWidget(self.folder_label)
@@ -118,7 +141,7 @@ class AIFileManager(QMainWindow):
         # LEFT PANEL
 
         self.left_panel = QWidget()
-        self.left_panel.setFixedWidth(320)
+        self.left_panel.setFixedWidth(400)
         left_panel = self.left_panel
 
         left_layout = QVBoxLayout(left_panel)
@@ -187,6 +210,7 @@ class AIFileManager(QMainWindow):
         ]
 
         for date_edit in date_edits:
+            date_edit.setObjectName("dateEdit")
             date_edit.setCalendarPopup(True)
             date_edit.setDisplayFormat("dd/MM/yyyy")
             date_edit.setMinimumDate(QDate(1900, 1, 1))
@@ -194,13 +218,7 @@ class AIFileManager(QMainWindow):
 
             date_edit.setSpecialValueText(" ")
             date_edit.setDate(date_edit.minimumDate())
-
-            date_edit.setStyleSheet("""
-                QDateEdit {
-                    font-size: 11px;
-                    padding: 3px;
-                }
-            """)
+            date_edit.calendarWidget().setObjectName("calendarWidget")
 
         filter_layout.addRow(
             "Số công văn:",
@@ -270,9 +288,7 @@ class AIFileManager(QMainWindow):
         right_layout.setSpacing(12)
 
         result_label = QLabel("Danh sách tài liệu")
-        result_label.setStyleSheet(
-            "font-size: 17px; font-weight: bold;"
-        )
+        result_label.setObjectName("resultLabel")
 
         right_layout.addWidget(result_label)
 
@@ -291,7 +307,7 @@ class AIFileManager(QMainWindow):
 
         # Search result preview
         snippet_label = QLabel("Đoạn nội dung tìm kiếm được")
-        snippet_label.setStyleSheet("font-weight: bold;")
+        snippet_label.setObjectName("snippetLabel")
 
         self.snippet_preview = QTextEdit()
         self.snippet_preview.setReadOnly(True)
@@ -301,7 +317,7 @@ class AIFileManager(QMainWindow):
 
         # Extracted document content
         preview_label = QLabel("Nội dung tài liệu trích xuất")
-        preview_label.setStyleSheet("font-weight: bold;")
+        preview_label.setObjectName("previewLabel")
 
         self.preview_table = QTextEdit()
         self.preview_table.setReadOnly(True)
@@ -354,7 +370,7 @@ class AIFileManager(QMainWindow):
 
         # Status
         self.status_label = QLabel("Sẵn sàng")
-        self.status_label.setStyleSheet("color: gray;")
+        self.status_label.setObjectName("statusLabel")
 
         right_layout.addWidget(self.status_label)
 
@@ -364,61 +380,12 @@ class AIFileManager(QMainWindow):
 
         main_layout.addLayout(content_layout, 1)
 
-        # Style
+        self.load_stylesheet()
 
-        self.setStyleSheet("""
-            QMainWindow {
-                background-color: #f5f6fa;
-            }
-
-            QGroupBox {
-                background-color: white;
-                border: 1px solid #e5e7eb;
-                border-radius: 8px;
-                margin-top: 10px;
-                padding-top: 10px;
-                font-weight: bold;
-            }
-
-            QGroupBox::title {
-                subcontrol-origin: margin;
-                left: 10px;
-                padding: 0 5px;
-            }
-
-            QLineEdit, QComboBox, QDateEdit {
-                background-color: white;
-                border: 1px solid #dcdde1;
-                border-radius: 6px;
-                padding: 6px;
-            }
-
-            QPushButton {
-                background-color: #2563eb;
-                color: white;
-                border: none;
-                border-radius: 6px;
-                padding: 8px;
-            }
-
-            QPushButton:hover {
-                background-color: #1d4ed8;
-            }
-
-            QTableWidget {
-                background-color: white;
-                border: 1px solid #e5e7eb;
-                border-radius: 6px;
-                gridline-color: #eeeeee;
-            }
-
-            QHeaderView::section {
-                background-color: #e9edf5;
-                padding: 10px;
-                border: none;
-                font-weight: bold;
-            }
-        """)
+    def load_stylesheet(self):
+        stylesheet_path = Path(__file__).with_name("app.qss")
+        if stylesheet_path.exists():
+            self.setStyleSheet(stylesheet_path.read_text(encoding="utf-8"))
 
     # Widget for date range selection
 
