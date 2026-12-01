@@ -1,0 +1,5 @@
+<RCC>
+  <qresource prefix="/">
+    <file alias="calendar.png">../assets/calendar-test.png</file>
+  </qresource>
+</RCC>
