@@ -1,11 +1,13 @@
+import sqlite3
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QLineEdit, QLabel,
     QTableWidget, QTableWidgetItem, QFileDialog,
     QComboBox, QHeaderView, QMessageBox, QSizePolicy,
-    QDateEdit, QGroupBox, QFormLayout, QTextEdit, QProgressBar
+    QDateEdit, QGroupBox, QFormLayout, QTextEdit, QProgressBar,
+    QFrame, QToolButton
 )
-from PySide6.QtCore import QDate, Qt
+from PySide6.QtCore import QDate, QPoint, Qt
 from PySide6.QtGui import QPixmap
 from pathlib import Path
 
@@ -61,12 +63,13 @@ class AIFileManager(QMainWindow):
 
         # Create database when open app
         init_database()
-        reset_index()
+        self.files, self.official_metadata = load_indexed_files()
 
         warm_up_model()
 
         self.setup_ui()
         self.setup_window_size()
+        self.display_results(self.files)
 
     # Window size
 
@@ -127,10 +130,22 @@ class AIFileManager(QMainWindow):
             QSizePolicy.Policy.Preferred
         )
 
+        self.settings_button = QToolButton()
+        self.settings_button.setObjectName("settingsButton")
+        self.settings_button.setText("⚙")
+        self.settings_button.setToolButtonStyle(
+            Qt.ToolButtonStyle.ToolButtonTextOnly
+        )
+        self.settings_button.setToolTip("Cài đặt")
+        self.settings_button.setAccessibleName("Cài đặt")
+        self.settings_button.setFixedSize(40, 40)
+        self.settings_button.clicked.connect(self.toggle_settings_panel)
+
         header.addWidget(logo_label)
         header.addWidget(title)
         header.addStretch()
         header.addWidget(self.folder_label)
+        header.addWidget(self.settings_button)
 
         main_layout.addLayout(header)
 
@@ -380,7 +395,110 @@ class AIFileManager(QMainWindow):
 
         main_layout.addLayout(content_layout, 1)
 
+        self.setup_settings_panel()
         self.load_stylesheet()
+
+    def setup_settings_panel(self):
+        self.settings_panel = QFrame(self.centralWidget())
+        self.settings_panel.setObjectName("settingsPanel")
+        self.settings_panel.setFixedWidth(300)
+        self.settings_panel.hide()
+
+        panel_layout = QVBoxLayout(self.settings_panel)
+        panel_layout.setContentsMargins(18, 14, 18, 14)
+        panel_layout.setSpacing(8)
+
+        title = QLabel("Cài đặt")
+        title.setObjectName("settingsTitle")
+
+        placeholder = QLabel("Các tùy chọn khác sẽ được thêm sau.")
+        placeholder.setObjectName("settingsPlaceholder")
+        placeholder.setWordWrap(True)
+
+        self.delete_database_button = QPushButton("Xóa database")
+        self.delete_database_button.setObjectName("deleteDatabaseButton")
+        self.delete_database_button.clicked.connect(self.delete_database)
+
+        panel_layout.addWidget(title)
+        panel_layout.addWidget(placeholder)
+        panel_layout.addWidget(self.delete_database_button)
+
+    def delete_database(self):
+        active_workers = (self.worker, self.search_worker)
+        if any(worker is not None and worker.isRunning()
+               for worker in active_workers):
+            QMessageBox.information(
+                self,
+                "Đang xử lý",
+                "Vui lòng đợi tác vụ hiện tại hoàn tất trước khi xóa database."
+            )
+            return
+
+        confirmation = QMessageBox.warning(
+            self,
+            "Xóa database",
+            "Thao tác này sẽ xóa toàn bộ dữ liệu đã lập chỉ mục "
+            "và không thể hoàn tác. Các file gốc sẽ không bị xóa. "
+            "Bạn có muốn tiếp tục?",
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+        if confirmation != QMessageBox.StandardButton.Yes:
+            return
+
+        try:
+            reset_index()
+        except sqlite3.Error as error:
+            QMessageBox.critical(
+                self,
+                "Không thể xóa database",
+                str(error)
+            )
+            return
+
+        self.files.clear()
+        self.official_metadata.clear()
+        self.semantic_scores.clear()
+        self.semantic_snippets.clear()
+        self.show_semantic_scores = False
+        self.show_official_info = False
+        self.display_results([])
+        self.snippet_preview.clear()
+        self.preview_table.clear()
+        self.status_label.setText("Đã xóa dữ liệu database.")
+        self.settings_panel.hide()
+
+    def toggle_settings_panel(self):
+        if self.settings_panel.isVisible():
+            self.settings_panel.hide()
+            return
+
+        self.settings_panel.adjustSize()
+        self.position_settings_panel()
+        self.settings_panel.show()
+        self.settings_panel.raise_()
+
+    def position_settings_panel(self):
+        panel = self.settings_panel
+        parent = self.centralWidget()
+        button_bottom_right = self.settings_button.mapTo(
+            parent,
+            QPoint(self.settings_button.width(), self.settings_button.height())
+        )
+
+        x = button_bottom_right.x() - panel.width()
+        y = button_bottom_right.y() + 6
+        x = max(0, min(x, parent.width() - panel.width()))
+        y = max(0, min(y, parent.height() - panel.height()))
+        panel.move(x, y)
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        if (
+            hasattr(self, "settings_panel")
+            and self.settings_panel.isVisible()
+        ):
+            self.position_settings_panel()
 
     def load_stylesheet(self):
         stylesheet_path = Path(__file__).with_name("app.qss")
@@ -424,7 +542,6 @@ class AIFileManager(QMainWindow):
 
         if folder:
             if self.worker is not None and self.worker.isRunning(): return
-            reset_index()
             self.root_folder = folder
             self.folder_label.setText(folder)
             self.load_files()
@@ -709,7 +826,6 @@ class AIFileManager(QMainWindow):
         if self.worker is not None and self.worker.isRunning():
             return
 
-        reset_index()
         self.load_files()
 
 
