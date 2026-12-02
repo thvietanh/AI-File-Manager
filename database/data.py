@@ -117,6 +117,11 @@ def insert_official_document(document_id, content):
                 deadline_date
             )
             VALUES (?, ?, ?, ?, ?)
+            ON CONFLICT(document_id) DO UPDATE SET
+                document_number = excluded.document_number,
+                signing_date = excluded.signing_date,
+                effective_date = excluded.effective_date,
+                deadline_date = excluded.deadline_date
         """,(document_id,
              content.get("document_number"),
              content.get("signing_date"),
@@ -253,17 +258,19 @@ def update_document(document_id, file_name, file_size, file_type, file_path, con
 # Clear database
 def clear_database():
     conn = create_connection()
-    cursor = conn.cursor()
-
-    cursor.execute("DELETE FROM documents")
-
-    cursor.execute("""
-        DELETE FROM sqlite_sequence
-        WHERE name IN ('documents', 'document_chunks')
-    """)
-
-    conn.commit()
-    conn.close()
+    try:
+        cursor = conn.cursor()
+        cursor.execute("DELETE FROM documents")
+        cursor.execute("""
+            DELETE FROM sqlite_sequence
+            WHERE name IN ('documents', 'document_chunks')
+        """)
+        conn.commit()
+    except sqlite3.Error:
+        conn.rollback()
+        raise
+    finally:
+        conn.close()
 
 # Get documents by filters
 def get_filtered_official_documents(

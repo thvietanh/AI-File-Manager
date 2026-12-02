@@ -41,8 +41,10 @@ def index_document(document_id, content):
     return True
 
 
-def load_indexed_files(root_folder):
-    root_path = os.path.normcase(os.path.abspath(root_folder))
+def load_indexed_files(root_folder=None):
+    root_path = None
+    if root_folder:
+        root_path = os.path.normcase(os.path.abspath(root_folder))
 
     official_metadata = {}
     for (
@@ -76,12 +78,14 @@ def load_indexed_files(root_folder):
     ) in get_documents():
         absolute_path = os.path.normcase(os.path.abspath(file_path))
 
-        try:
-            inside_root = (
-                os.path.commonpath([absolute_path, root_path]) == root_path
-            )
-        except ValueError:  # khác ổ đĩa (Windows)
-            inside_root = False
+        inside_root = root_path is None
+        if root_path is not None:
+            try:
+                inside_root = (
+                    os.path.commonpath([absolute_path, root_path]) == root_path
+                )
+            except ValueError:  # khác ổ đĩa (Windows)
+                inside_root = False
 
         if inside_root:
             files.append({
