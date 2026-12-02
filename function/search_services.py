@@ -84,7 +84,7 @@ def _official_ids(filters):
 
 
 def search_documents(files, query="", mode="name", file_type=None,
-                     filters=None, top_k=20):
+                     filters=None, top_k=20, api_key=None):
     query = (query or "").strip()
 
     if file_type:
@@ -103,7 +103,7 @@ def search_documents(files, query="", mode="name", file_type=None,
             return SearchResult([], {}, {}, True)
 
         # Understand query
-        query = understand_query(query)
+        query = understand_query(query, api_key=api_key)
         print("Processed query: ", query)
         
         hits = semantic_search(query, top_k=top_k, allowed_ids=allowed)

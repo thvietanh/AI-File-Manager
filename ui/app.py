@@ -1,4 +1,5 @@
 import sqlite3
+import keyring
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout,
     QHBoxLayout, QPushButton, QLineEdit, QLabel,
@@ -29,6 +30,8 @@ from ui.src import resources_rc
 
 
 class AIFileManager(QMainWindow):
+    GEMINI_KEYRING_SERVICE = "AI File Manager"
+    GEMINI_KEYRING_ACCOUNT = "gemini-api-key"
 
     def __init__(self):
         super().__init__()
@@ -49,6 +52,8 @@ class AIFileManager(QMainWindow):
         self.semantic_scores = {}
         self.show_semantic_scores = False
         self.semantic_snippets = {}
+        self._stored_gemini_api_key = None
+        self._keyring_read_succeeded = False
 
         self.scaling_factor = 0.8
 
@@ -69,6 +74,7 @@ class AIFileManager(QMainWindow):
 
         self.setup_ui()
         self.setup_window_size()
+        self.load_gemini_api_key()
         self.display_results(self.files)
 
     # Window size
@@ -415,13 +421,78 @@ class AIFileManager(QMainWindow):
         placeholder.setObjectName("settingsPlaceholder")
         placeholder.setWordWrap(True)
 
+        api_key_label = QLabel("Gemini API key")
+        self.gemini_api_key_input = QLineEdit()
+        self.gemini_api_key_input.setObjectName("geminiApiKeyInput")
+        self.gemini_api_key_input.setEchoMode(
+            QLineEdit.EchoMode.Password
+        )
+        self.gemini_api_key_input.setPlaceholderText("Nhập API key...")
+
+        api_key_hint = QLabel(
+            "Khóa được lưu an toàn trên máy này khi đóng ứng dụng."
+        )
+        api_key_hint.setObjectName("settingsPlaceholder")
+        api_key_hint.setWordWrap(True)
+
         self.delete_database_button = QPushButton("Xóa database")
         self.delete_database_button.setObjectName("deleteDatabaseButton")
         self.delete_database_button.clicked.connect(self.delete_database)
 
         panel_layout.addWidget(title)
         panel_layout.addWidget(placeholder)
+        panel_layout.addWidget(api_key_label)
+        panel_layout.addWidget(self.gemini_api_key_input)
+        panel_layout.addWidget(api_key_hint)
         panel_layout.addWidget(self.delete_database_button)
+
+    def load_gemini_api_key(self):
+        try:
+            self._stored_gemini_api_key = keyring.get_password(
+                self.GEMINI_KEYRING_SERVICE,
+                self.GEMINI_KEYRING_ACCOUNT
+            )
+            self._keyring_read_succeeded = True
+        except keyring.errors.KeyringError as error:
+            self.statusBar().showMessage(
+                f"Không thể đọc khóa Gemini từ kho bảo mật: {error}",
+                10000
+            )
+            return
+
+        self.gemini_api_key_input.setText(
+            self._stored_gemini_api_key or ""
+        )
+
+    def closeEvent(self, event):
+        api_key = self.gemini_api_key_input.text().strip()
+
+        try:
+            if api_key:
+                keyring.set_password(
+                    self.GEMINI_KEYRING_SERVICE,
+                    self.GEMINI_KEYRING_ACCOUNT,
+                    api_key
+                )
+            elif (
+                self._keyring_read_succeeded
+                and self._stored_gemini_api_key
+            ):
+                keyring.delete_password(
+                    self.GEMINI_KEYRING_SERVICE,
+                    self.GEMINI_KEYRING_ACCOUNT
+                )
+        except keyring.errors.KeyringError as error:
+            QMessageBox.critical(
+                self,
+                "Không thể lưu API key",
+                "Không thể lưu khóa Gemini vào kho bảo mật của Windows. "
+                f"Ứng dụng sẽ chưa đóng để tránh mất thay đổi.\n\n{error}"
+            )
+            event.ignore()
+            return
+
+        event.accept()
 
     def delete_database(self):
         active_workers = (self.worker, self.search_worker)
@@ -617,7 +688,8 @@ class AIFileManager(QMainWindow):
             self.search_input.text(),
             mode,
             file_type,
-            filters
+            filters,
+            self.gemini_api_key_input.text().strip() or None
         )
 
         self.search_worker.result_ready.connect(

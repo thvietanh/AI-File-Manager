@@ -5,19 +5,22 @@ from google.genai import types
 
 load_dotenv()
 
-client = genai.Client(
-    api_key=os.getenv("GEMINI_API_KEY"),
-    http_options=types.HttpOptions(timeout=10_000)
-)
-
 MODEL_NAME = "gemini-3.5-flash-lite"
 
 
-def understand_query(query):
+def understand_query(query, api_key=None):
     if not query or not query.strip():
         return query
 
+    api_key = api_key or os.getenv("GEMINI_API_KEY")
+    if not api_key:
+        return query
+
     try:
+        client = genai.Client(
+            api_key=api_key,
+            http_options=types.HttpOptions(timeout=10_000)
+        )
         response = client.models.generate_content(
             model=MODEL_NAME,
             contents=query,

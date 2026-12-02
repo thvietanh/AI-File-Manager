@@ -76,7 +76,7 @@ class SearchThread(QThread):
     result_ready = Signal(object)
     error = Signal(str)
 
-    def __init__(self, files, query, mode, file_type, filters):
+    def __init__(self, files, query, mode, file_type, filters, api_key=None):
         super().__init__()
 
         self.files = files
@@ -84,6 +84,7 @@ class SearchThread(QThread):
         self.mode = mode
         self.file_type = file_type
         self.filters = filters
+        self.api_key = api_key
 
     def run(self):
         try:
@@ -94,7 +95,8 @@ class SearchThread(QThread):
                 query=self.query,
                 mode=self.mode,
                 file_type=self.file_type,
-                filters=self.filters
+                filters=self.filters,
+                api_key=self.api_key
             )
 
             self.result_ready.emit(result)
