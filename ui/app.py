@@ -50,7 +50,7 @@ class AIFileManager(QMainWindow):
         self.show_semantic_scores = False
         self.semantic_snippets = {}
 
-        self.scaling_factor = 0.8
+        self.scaling_factor = 1
 
         # Progress bar
         self.progress_bar = QProgressBar()
