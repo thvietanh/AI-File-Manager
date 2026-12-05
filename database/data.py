@@ -283,53 +283,54 @@ def get_filtered_official_documents(
     deadline_to=None
 ):
     connection = create_connection()
-    cursor = connection.cursor()
+    try:
+        cursor = connection.cursor()
 
-    query = """
-        SELECT
-            d.id,
-            d.file_name,
-            d.file_size,
-            d.file_type,
-            d.file_path,
-            d.content,
-            d.created_at
-        FROM documents d
-        INNER JOIN official_documents o
-            ON d.id = o.document_id
-        WHERE 1 = 1
-    """
+        query = """
+            SELECT
+                d.id,
+                d.file_name,
+                d.file_size,
+                d.file_type,
+                d.file_path,
+                d.content,
+                d.created_at
+            FROM documents d
+            INNER JOIN official_documents o
+                ON d.id = o.document_id
+            WHERE 1 = 1
+        """
 
-    params = []
+        params = []
 
-    if document_number:
-        query += " AND o.document_number LIKE ?"
-        params.append(f"%{document_number}%")
+        if document_number:
+            query += " AND o.document_number LIKE ?"
+            params.append(f"%{document_number}%")
 
-    date_filters = [
-        ("signing_date", signing_from, signing_to),
-        ("effective_date", effective_from, effective_to),
-        ("deadline_date", deadline_from, deadline_to)
-    ]
+        date_filters = [
+            ("signing_date", signing_from, signing_to),
+            ("effective_date", effective_from, effective_to),
+            ("deadline_date", deadline_from, deadline_to)
+        ]
 
-    for column, date_from, date_to in date_filters:
-        # Convert dd/mm/yy to yyyy/mm/dd for comparison
-        date_sql = (
-            f"(substr(o.{column}, 7, 4) || '-' || "
-            f"substr(o.{column}, 4, 2) || '-' || "
-            f"substr(o.{column}, 1, 2))"
-        )
+        for column, date_from, date_to in date_filters:
+            # Convert dd/mm/yy to yyyy/mm/dd for comparison
+            date_sql = (
+                f"(substr(o.{column}, 7, 4) || '-' || "
+                f"substr(o.{column}, 4, 2) || '-' || "
+                f"substr(o.{column}, 1, 2))"
+            )
 
-        if date_from:
-            query += f" AND {date_sql} >= ?"
-            params.append(date_from)
+            if date_from:
+                query += f" AND {date_sql} >= ?"
+                params.append(date_from)
 
-        if date_to:
-            query += f" AND {date_sql} <= ?"
-            params.append(date_to)
+            if date_to:
+                query += f" AND {date_sql} <= ?"
+                params.append(date_to)
 
-    cursor.execute(query, params)
-    results = cursor.fetchall()
-
-    connection.close()
+        cursor.execute(query, params)
+        results = cursor.fetchall()
+    finally:
+        connection.close()
     return results
