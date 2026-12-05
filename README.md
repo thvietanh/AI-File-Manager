@@ -42,8 +42,6 @@ Sau đó chạy ứng dụng:
 python main.py
 ```
 
-Không chia sẻ hoặc commit file `.env`, vì file này chứa khóa API cá nhân. File `.env` đã được liệt kê trong `.gitignore`.
-
 ## Sử dụng
 
 1. Mở ứng dụng và chọn **Chọn thư mục** để lập chỉ mục tài liệu.
