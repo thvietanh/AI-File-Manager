@@ -875,9 +875,7 @@ class AIFileManager(QMainWindow):
         )
 
     def on_loading_finished(self):
-        self.files, self.official_metadata = load_indexed_files(
-            self.root_folder
-        )
+        self.files, self.official_metadata = load_indexed_files()
 
         self.run_search()
 
