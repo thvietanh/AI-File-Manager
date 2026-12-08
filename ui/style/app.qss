@@ -187,10 +187,6 @@ QLabel#settingsTitle {
     font-weight: 700;
 }
 
-QLabel#settingsPlaceholder {
-    color: #64748b;
-}
-
 QPushButton#deleteDatabaseButton {
     background: #dc2626;
     border-color: #dc2626;

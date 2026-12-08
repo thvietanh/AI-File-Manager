@@ -7,7 +7,7 @@ from PySide6.QtWidgets import (
     QDateEdit, QGroupBox, QFormLayout, QTextEdit, QProgressBar,
     QFrame, QToolButton
 )
-from PySide6.QtCore import QDate, QPoint, Qt
+from PySide6.QtCore import QDate, QPoint, QSettings, Qt
 from PySide6.QtGui import QPixmap
 from pathlib import Path
 
@@ -49,6 +49,13 @@ class AIFileManager(QMainWindow):
         self.semantic_scores = {}
         self.show_semantic_scores = False
         self.semantic_snippets = {}
+
+        # Appearance
+        settings = QSettings("AIFileManager", "AI-File-Manager")
+        saved_theme = settings.value("appearance/theme", "light")
+        self.theme_mode = (
+            saved_theme if saved_theme in ("light", "dark") else "light"
+        )
 
         self.scaling_factor = 1
 
@@ -411,17 +418,34 @@ class AIFileManager(QMainWindow):
         title = QLabel("Cài đặt")
         title.setObjectName("settingsTitle")
 
-        placeholder = QLabel("Các tùy chọn khác sẽ được thêm sau.")
-        placeholder.setObjectName("settingsPlaceholder")
-        placeholder.setWordWrap(True)
+        self.theme_toggle_button = QPushButton()
+        self.theme_toggle_button.setObjectName("themeToggleButton")
+        self.theme_toggle_button.setCheckable(True)
+        self.theme_toggle_button.setChecked(self.theme_mode == "dark")
+        self.update_theme_button_text()
+        self.theme_toggle_button.toggled.connect(self.toggle_theme)
 
         self.delete_database_button = QPushButton("Xóa database")
         self.delete_database_button.setObjectName("deleteDatabaseButton")
         self.delete_database_button.clicked.connect(self.delete_database)
 
         panel_layout.addWidget(title)
-        panel_layout.addWidget(placeholder)
+        panel_layout.addWidget(self.theme_toggle_button)
         panel_layout.addWidget(self.delete_database_button)
+
+    def update_theme_button_text(self):
+        if self.theme_mode == "dark":
+            self.theme_toggle_button.setText("Chuyển sang chế độ sáng")
+        else:
+            self.theme_toggle_button.setText("Chuyển sang chế độ tối")
+
+    def toggle_theme(self, checked):
+        self.theme_mode = "dark" if checked else "light"
+        self.update_theme_button_text()
+
+        settings = QSettings("AIFileManager", "AI-File-Manager")
+        settings.setValue("appearance/theme", self.theme_mode)
+        self.load_stylesheet()
 
     def delete_database(self):
         active_workers = (self.worker, self.search_worker)
@@ -501,9 +525,15 @@ class AIFileManager(QMainWindow):
             self.position_settings_panel()
 
     def load_stylesheet(self):
-        stylesheet_path = Path(__file__).with_name("app.qss")
+        style_folder = Path(__file__).parent / "style"
+        stylesheet_path = style_folder / "app.qss"
         if stylesheet_path.exists():
-            self.setStyleSheet(stylesheet_path.read_text(encoding="utf-8"))
+            stylesheet = stylesheet_path.read_text(encoding="utf-8")
+            if self.theme_mode == "dark":
+                dark_path = style_folder / "app_dark.qss"
+                if dark_path.exists():
+                    stylesheet += "\n" + dark_path.read_text(encoding="utf-8")
+            self.setStyleSheet(stylesheet)
 
     # Widget for date range selection
 
