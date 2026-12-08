@@ -26,6 +26,22 @@ def create_chunks_table():
     connection.close()
 
 
+def delete_document_chunks(document_id):
+    connection = create_connection()
+
+    try:
+        connection.execute(
+            "DELETE FROM document_chunks WHERE document_id = ?",
+            (document_id,)
+        )
+        connection.commit()
+    except sqlite3.Error:
+        connection.rollback()
+        raise
+    finally:
+        connection.close()
+
+
 def save_document_chunks(document_id, chunks):
     connection = create_connection()
 

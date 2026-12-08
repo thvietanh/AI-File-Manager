@@ -9,6 +9,7 @@ from database.data import (
 )
 from database.embedded_data import (
     create_chunks_table,
+    delete_document_chunks,
     save_document_chunks
 )
 
@@ -23,11 +24,11 @@ def reset_index():
 
 
 def index_document(document_id, content):
+    create_chunks_table()
+    delete_document_chunks(document_id)
+
     if not content or not content.strip():
         return False
-
-    # Create chunks
-    create_chunks_table()
 
     # Chunking + Embedding
     chunks = process_document(content)

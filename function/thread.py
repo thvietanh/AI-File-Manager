@@ -47,14 +47,15 @@ class FileThread(QThread):
                         content=content
                     )
 
-                    if document_id is not None and content:
-                        # Extract official document metadata
-                        metadata = official_extract(content)
+                    if document_id is not None:
+                        if content:
+                            # Extract official document metadata
+                            metadata = official_extract(content)
 
-                        if metadata:
-                            insert_official_document(
-                                document_id, metadata
-                            )
+                            if metadata:
+                                insert_official_document(
+                                    document_id, metadata
+                                )
 
                         # Chunking + Embedding + Save vectors
                         index_document(document_id, content)
