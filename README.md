@@ -10,7 +10,7 @@
 - Tìm kiếm theo tên file hoặc nội dung tài liệu.
 - Lọc theo định dạng và thông tin công văn: số công văn, ngày ký, ngày hiệu lực và deadline.
 - Xem trước nội dung tài liệu và mở file bằng ứng dụng mặc định.
-- Lưu dữ liệu và embeddings trong SQLite; dữ liệu hiện có được đọc khi mở ứng dụng và không bị xóa khi chọn thư mục khác.
+- Lưu dữ liệu và embeddings trong SQLite; khi quét thư mục khác, ứng dụng vẫn hiển thị tài liệu cũ cùng tài liệu mới được lập chỉ mục.
 - Xóa dữ liệu đã lập chỉ mục từ bảng **Cài đặt**. Thao tác này không xóa file gốc.
 
 ## Yêu cầu
